@@ -223,10 +223,12 @@ class GHL_Elementor_Form_Action extends \ElementorPro\Modules\Forms\Classes\Acti
             $routing['assigned_user_id']
         );
 
+        $has_opportunity = $api_client->contact_has_opportunity($settings['location_id'], $contact_id);
         $opportunity_custom_fields = $this->field_mapper->build_initial_opportunity_custom_fields(
             $fields,
             $api_client,
-            $settings['location_id']
+            $settings['location_id'],
+            $has_opportunity
         );
 
         if (!empty($opportunity_custom_fields)) {

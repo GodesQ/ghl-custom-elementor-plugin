@@ -103,6 +103,33 @@ class GHL_API_Client
     }
 
     /**
+     * Check for an existing opportunity in any pipeline or status.
+     *
+     * @return bool|null Null when the search is inconclusive.
+     */
+    public function contact_has_opportunity($location_id, $contact_id)
+    {
+        $query = http_build_query(['locationId' => $location_id, 'contactId' => $contact_id, 'limit' => 1]);
+        $response = $this->request('/opportunities/search?' . $query, 'GET', [], 'v4');
+
+        if (!is_wp_error($response)) {
+            $matches = $response['opportunities'] ?? null;
+            if ($matches === []) {
+                return false;
+            }
+            if (!empty($matches[0]['id']) && ($matches[0]['contactId'] ?? null) === $contact_id) {
+                return true;
+            }
+        }
+
+        $this->logger->error('Opportunity history lookup was inconclusive.', [
+            'contact_id' => $contact_id,
+            'error' => is_wp_error($response) ? $response->get_error_message() : 'Unexpected opportunity search response.',
+        ]);
+        return null;
+    }
+
+    /**
      * Create a GHL opportunity.
      *
      * @param array $payload Opportunity payload.
@@ -346,12 +373,12 @@ class GHL_API_Client
      * @param array  $payload Request payload.
      * @return array|\WP_Error
      */
-    public function request($endpoint, $method = 'GET', array $payload = [])
+    public function request($endpoint, $method = 'GET', array $payload = [], $api_version = self::API_VERSION)
     {
         $args = [
             'method' => $method,
             'timeout' => self::TIMEOUT,
-            'headers' => $this->get_headers(),
+            'headers' => $this->get_headers($api_version),
         ];
 
         if (!empty($payload)) {
@@ -397,13 +424,13 @@ class GHL_API_Client
      *
      * @return array
      */
-    private function get_headers()
+    private function get_headers($api_version)
     {
         return [
             'Authorization' => 'Bearer ' . $this->token,
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
-            'Version' => self::API_VERSION,
+            'Version' => $api_version,
         ];
     }
 

@@ -30,6 +30,9 @@ class GHL_Field_Mapper
 
     const INITIAL_OPPORTUNITY_FIELDS = [
         'opportunity.lead_form_role' => 'role',
+        'opportunity.client_company' => 'company',
+        'opportunity.client_type' => 'client_type',
+        'opportunity.new_client' => 'new_client',
         'opportunity.product_of_interests' => 'interest',
         'opportunity.event_location_venue' => 'event_venue',
         'opportunity.event_location_address' => 'event_address',
@@ -323,9 +326,16 @@ class GHL_Field_Mapper
      * @param string         $location_id GHL location ID.
      * @return array
      */
-    public function build_initial_opportunity_custom_fields(array $fields, GHL_API_Client $api_client, $location_id)
+    public function build_initial_opportunity_custom_fields(array $fields, GHL_API_Client $api_client, $location_id, $has_opportunity = null)
     {
         $custom_fields = [];
+        $fields['company'] = trim($fields['company'] ?? '');
+        $role = strtolower(trim($fields['role'] ?? ''));
+        $fields['client_type'] = $role === 'wedding or party client' ? 'Direct' : 'Company';
+        $fields['new_client'] = '';
+        if ($has_opportunity !== null) {
+            $fields['new_client'] = $has_opportunity ? 'No' : 'Yes';
+        }
 
         foreach (self::INITIAL_OPPORTUNITY_FIELDS as $field_key => $form_field_id) {
             $field_value = $fields[$form_field_id] ?? '';
